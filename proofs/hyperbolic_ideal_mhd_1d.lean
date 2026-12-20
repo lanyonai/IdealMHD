@@ -1,7 +1,19 @@
-import Mathlib
+/- This proof artifact has been transpiled from the output of Lanyon's internal symbolic theorem-prover, 
+which implements the axioms of IEEE-754 floating-point arithmetic as detailed in https://arxiv.org/abs/2503.13877. -/
+
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.Order.Group.Unbundled.Abs
+import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 set_option linter.unusedVariables false
 set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
 set_option maxHeartbeats 1000000
 
 namespace hyperbolic_ideal_mhd_1d
@@ -22,7 +34,8 @@ structure State where
 
 structure Parameters where
   gas_gamma : Real
-  chi : Real
+  ch : Real
+  cp : Real
 
 structure Flux where
   flux_rho : Real
@@ -41,7 +54,8 @@ structure Fluxes1D where
 noncomputable def xFluxExprs (C : Coordinates) (P : Parameters) (U : State) : Flux :=
   let x := C.x
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   let rho := U.rho
   let momx := U.momx
   let momy := U.momy
@@ -51,21 +65,24 @@ noncomputable def xFluxExprs (C : Coordinates) (P : Parameters) (U : State) : Fl
   let Bz := U.Bz
   let energy := U.energy
   let psi := U.psi
+  let expr1 := ((momx * momx) / rho)
+  let expr2 := (Bx * Bx)
+  let expr3 := ((1 / 2 : Real) * (expr2 + (By * By) + (Bz * Bz)))
+  let expr4 := (((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (expr1 + ((momy * momy) / rho) + ((momz * momz) / rho)))
+    + expr3))) + expr3)
+  let expr5 := (momx / rho)
+  let expr6 := (momy / rho)
+  let expr7 := (momz / rho)
   {
     flux_rho := momx
-    flux_momx := ((((momx * momx) / rho) + (((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) +
-      ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz)))))) + ((1
-      / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))) - (Bx * Bx))
+    flux_momx := ((expr1 + expr4) - expr2)
     flux_momy := (((momx * momy) / rho) - (Bx * By))
     flux_momz := (((momx * momz) / rho) - (Bx * Bz))
     flux_Bx := psi
-    flux_By := ((By * (momx / rho)) - (Bx * (momy / rho)))
-    flux_Bz := ((Bz * (momx / rho)) - (Bx * (momz / rho)))
-    flux_energy := (((energy + (((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy)
-      / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz)))))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))) * (momx / rho)) - (Bx * ((Bx * (momx / rho)) + (By * (momy / rho)) + (Bz *
-      (momz / rho)))))
-    flux_psi := ((chi * chi) * Bx)
+    flux_By := ((By * expr5) - (Bx * expr6))
+    flux_Bz := ((Bz * expr5) - (Bx * expr7))
+    flux_energy := (((energy + expr4) * expr5) - (Bx * ((Bx * expr5) + (By * expr6) + (Bz * expr7))))
+    flux_psi := ((ch * ch) * Bx)
   }
 
 noncomputable def fluxes (C : Coordinates) (P : Parameters) (U : State) : Fluxes1D :=
@@ -90,7 +107,8 @@ structure WaveSpeedEstimate1D where
 noncomputable def xWaveSpeedExprs (C : Coordinates) (P : Parameters) (U : State) : WaveSpeed :=
   let x := C.x
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   let rho := U.rho
   let momx := U.momx
   let momy := U.momy
@@ -100,104 +118,29 @@ noncomputable def xWaveSpeedExprs (C : Coordinates) (P : Parameters) (U : State)
   let Bz := U.Bz
   let energy := U.energy
   let psi := U.psi
+  let expr1 := (momx / rho)
+  let expr2 := (Bx * Bx)
+  let expr3 := (expr2 + (By * By) + (Bz * Bz))
+  let expr4 := ((Real.sqrt expr3) / (Real.sqrt rho))
+  let expr5 := (expr4 * expr4)
+  let expr6 := (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy
+    * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * expr3))))) / rho))
+  let expr7 := (expr6 * expr6)
+  let expr8 := (expr5 + expr7)
+  let expr9 := (Real.sqrt (expr2 / rho))
+  let expr10 := (Real.sqrt ((expr8 * expr8) - (4 * expr9 * expr9 * expr6 * expr6)))
+  let expr11 := (Real.sqrt ((1 / 2 : Real) * (expr5 + expr7 + expr10)))
+  let expr12 := (Real.sqrt ((1 / 2 : Real) * (expr8 - expr10)))
   {
-    mu1 := -(chi)
-    mu2 := ((momx / rho) - (Real.sqrt ((1 / 2 : Real) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))) + (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    mu3 := ((momx / rho) - (Real.sqrt ((1 / 2 : Real) * (((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) - (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    mu4 := ((momx / rho) - ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-    mu5 := (momx / rho)
-    mu6 := ((momx / rho) + ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-    mu7 := ((momx / rho) + (Real.sqrt ((1 / 2 : Real) * (((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) - (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    mu8 := ((momx / rho) + (Real.sqrt ((1 / 2 : Real) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))) + (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    mu9 := chi
+    mu1 := (-(ch))
+    mu2 := (expr1 - expr11)
+    mu3 := (expr1 - expr12)
+    mu4 := (expr1 - expr9)
+    mu5 := expr1
+    mu6 := (expr1 + expr9)
+    mu7 := (expr1 + expr12)
+    mu8 := (expr1 + expr11)
+    mu9 := ch
   }
 
 noncomputable def wavespeeds (C : Coordinates) (P : Parameters) (U : State) : WaveSpeedEstimate1D :=
@@ -233,7 +176,8 @@ structure FluxJacobians1D where
 noncomputable def xFluxJacobianExprs (C : Coordinates) (P : Parameters) (U : State) : FluxJacobian :=
   let x := C.x
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   let rho := U.rho
   let momx := U.momx
   let momy := U.momy
@@ -243,145 +187,155 @@ noncomputable def xFluxJacobianExprs (C : Coordinates) (P : Parameters) (U : Sta
   let Bz := U.Bz
   let energy := U.energy
   let psi := U.psi
+  let expr1 := (momx * momx)
+  let expr2 := (rho * rho)
+  let expr3 := ((-1 * expr1) / expr2)
+  let expr4 := (gas_gamma - 1)
+  let expr5 := (momy * momy)
+  let expr6 := (momz * momz)
+  let expr7 := (0 + 0 + 0)
+  let expr8 := ((1 / 2 : Real) * expr7)
+  let expr9 := ((expr4 * (-1 * (((1 / 2 : Real) * (expr3 + ((-1 * expr5) / expr2) + ((-1 * expr6) / expr2))) + expr8)))
+    + expr8)
+  let expr10 := ((rho * (momx + momx)) / expr2)
+  let expr11 := ((expr4 * (-1 * (((1 / 2 : Real) * (expr10 + 0 + 0)) + expr8))) + expr8)
+  let expr12 := ((expr4 * (-1 * (((1 / 2 : Real) * (0 + ((rho * (momy + momy)) / expr2) + 0)) + expr8))) + expr8)
+  let expr13 := ((expr4 * (-1 * (((1 / 2 : Real) * (0 + 0 + ((rho * (momz + momz)) / expr2))) + expr8))) + expr8)
+  let expr14 := (Bx + Bx)
+  let expr15 := ((1 / 2 : Real) * (expr14 + 0 + 0))
+  let expr16 := ((expr4 * (-1 * (expr8 + expr15))) + expr15)
+  let expr17 := ((1 / 2 : Real) * (0 + (By + By) + 0))
+  let expr18 := ((expr4 * (-1 * (expr8 + expr17))) + expr17)
+  let expr19 := ((1 / 2 : Real) * (0 + 0 + (Bz + Bz)))
+  let expr20 := ((expr4 * (-1 * (expr8 + expr19))) + expr19)
+  let expr21 := (expr8 + expr8)
+  let expr22 := ((expr4 * (1 - expr21)) + expr8)
+  let expr23 := ((expr4 * (-1 * expr21)) + expr8)
+  let expr24 := ((rho * momx) / expr2)
+  let expr25 := (-1 * Bx)
+  let expr26 := ((-1 * momx) / expr2)
+  let expr27 := ((-1 * momy) / expr2)
+  let expr28 := (rho / expr2)
+  let expr29 := (By * expr28)
+  let expr30 := (Bx * expr28)
+  let expr31 := (-1 * expr30)
+  let expr32 := (momy / rho)
+  let expr33 := (momx / rho)
+  let expr34 := ((-1 * momz) / expr2)
+  let expr35 := (Bz * expr28)
+  let expr36 := (momz / rho)
+  let expr37 := ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz)))
+  let expr38 := (energy + ((expr4 * (energy - (((1 / 2 : Real) * ((expr1 / rho) + (expr5 / rho) + (expr6 / rho))) +
+    expr37))) + expr37))
+  let expr39 := (Bx * expr7)
   {
     flux_rho :=
       {
-        d_rho := 0.0
+        d_rho := 0
         d_momx := 1
-        d_momy := 0.0
-        d_momz := 0.0
-        d_Bx := 0.0
-        d_By := 0.0
-        d_Bz := 0.0
-        d_energy := 0.0
-        d_psi := 0.0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
       }
     flux_momx :=
       {
-        d_rho := (((-1 * (momx * momx)) / (rho * rho)) + (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (((-1 * (momx *
-          momx)) / (rho * rho)) + ((-1 * (momy * momy)) / (rho * rho)) + ((-1 * (momz * momz)) / (rho * rho)))) + ((1 /
-          2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))
-        d_momx := (((rho * (momx + momx)) / (rho * rho)) + (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (((rho * (momx +
-          momx)) / (rho * rho)) + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 +
-          0.0))))
-        d_momy := (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + ((rho * (momy + momy)) / (rho * rho)) + 0.0)) +
-          ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0)))
-        d_momz := (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + ((rho * (momz + momz)) / (rho * rho)))) +
-          ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0)))
-        d_Bx := ((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * ((Bx + Bx) + 0.0 +
-          0.0))))) + ((1 / 2 : Real) * ((Bx + Bx) + 0.0 + 0.0))) - (Bx + Bx))
-        d_By := (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + (By + By) +
-          0.0))))) + ((1 / 2 : Real) * (0.0 + (By + By) + 0.0)))
-        d_Bz := (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 + (Bz +
-          Bz)))))) + ((1 / 2 : Real) * (0.0 + 0.0 + (Bz + Bz))))
-        d_energy := (((gas_gamma - 1) * (1 - (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 +
-          0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0)))
-        d_psi := (((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 +
-          0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0)))
+        d_rho := (expr3 + expr9)
+        d_momx := (expr10 + expr11)
+        d_momy := expr12
+        d_momz := expr13
+        d_Bx := (expr16 - expr14)
+        d_By := expr18
+        d_Bz := expr20
+        d_energy := expr22
+        d_psi := expr23
       }
     flux_momy :=
       {
-        d_rho := ((-1 * (momx * momy)) / (rho * rho))
-        d_momx := ((rho * momy) / (rho * rho))
-        d_momy := ((rho * momx) / (rho * rho))
-        d_momz := 0.0
+        d_rho := ((-1 * (momx * momy)) / expr2)
+        d_momx := ((rho * momy) / expr2)
+        d_momy := expr24
+        d_momz := 0
         d_Bx := (-1 * By)
-        d_By := (-1 * Bx)
-        d_Bz := 0.0
-        d_energy := 0.0
-        d_psi := 0.0
+        d_By := expr25
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
       }
     flux_momz :=
       {
-        d_rho := ((-1 * (momx * momz)) / (rho * rho))
-        d_momx := ((rho * momz) / (rho * rho))
-        d_momy := 0.0
-        d_momz := ((rho * momx) / (rho * rho))
+        d_rho := ((-1 * (momx * momz)) / expr2)
+        d_momx := ((rho * momz) / expr2)
+        d_momy := 0
+        d_momz := expr24
         d_Bx := (-1 * Bz)
-        d_By := 0.0
-        d_Bz := (-1 * Bx)
-        d_energy := 0.0
-        d_psi := 0.0
+        d_By := 0
+        d_Bz := expr25
+        d_energy := 0
+        d_psi := 0
       }
     flux_Bx :=
       {
-        d_rho := 0.0
-        d_momx := 0.0
-        d_momy := 0.0
-        d_momz := 0.0
-        d_Bx := 0.0
-        d_By := 0.0
-        d_Bz := 0.0
-        d_energy := 0.0
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
         d_psi := 1
       }
     flux_By :=
       {
-        d_rho := ((By * ((-1 * momx) / (rho * rho))) - (Bx * ((-1 * momy) / (rho * rho))))
-        d_momx := (By * (rho / (rho * rho)))
-        d_momy := (-1 * (Bx * (rho / (rho * rho))))
-        d_momz := 0.0
-        d_Bx := (-1 * (momy / rho))
-        d_By := (momx / rho)
-        d_Bz := 0.0
-        d_energy := 0.0
-        d_psi := 0.0
+        d_rho := ((By * expr26) - (Bx * expr27))
+        d_momx := expr29
+        d_momy := expr31
+        d_momz := 0
+        d_Bx := (-1 * expr32)
+        d_By := expr33
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
       }
     flux_Bz :=
       {
-        d_rho := ((Bz * ((-1 * momx) / (rho * rho))) - (Bx * ((-1 * momz) / (rho * rho))))
-        d_momx := (Bz * (rho / (rho * rho)))
-        d_momy := 0.0
-        d_momz := (-1 * (Bx * (rho / (rho * rho))))
-        d_Bx := (-1 * (momz / rho))
-        d_By := 0.0
-        d_Bz := (momx / rho)
-        d_energy := 0.0
-        d_psi := 0.0
+        d_rho := ((Bz * expr26) - (Bx * expr34))
+        d_momx := expr35
+        d_momy := 0
+        d_momz := expr31
+        d_Bx := (-1 * expr36)
+        d_By := 0
+        d_Bz := expr33
+        d_energy := 0
+        d_psi := 0
       }
     flux_energy :=
       {
-        d_rho := ((((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (((-1 * (momx * momx)) / (rho * rho)) + ((-1 * (momy *
-          momy)) / (rho * rho)) + ((-1 * (momz * momz)) / (rho * rho)))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1
-          / 2 : Real) * (0.0 + 0.0 + 0.0))) * (momx / rho)) + ((energy + (((gas_gamma - 1) * (energy - (((1 / 2 : Real)
-          * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) +
-          (By * By) + (Bz * Bz)))))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))) * ((-1 * momx) / (rho *
-          rho)))) - (Bx * ((Bx * ((-1 * momx) / (rho * rho))) + (By * ((-1 * momy) / (rho * rho))) + (Bz * ((-1 * momz)
-          / (rho * rho))))))
-        d_momx := ((((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (((rho * (momx + momx)) / (rho * rho)) + 0.0 + 0.0)) +
-          ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))) * (momx / rho)) + ((energy +
-          (((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz *
-          momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz)))))) + ((1 / 2 : Real) * ((Bx * Bx) +
-          (By * By) + (Bz * Bz))))) * (rho / (rho * rho)))) - (Bx * ((Bx * (rho / (rho * rho))) + 0.0 + 0.0)))
-        d_momy := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + ((rho * (momy + momy)) / (rho * rho)) + 0.0)) +
-          ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))) * (momx / rho)) - (Bx * (0.0 +
-          (By * (rho / (rho * rho))) + 0.0)))
-        d_momz := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + ((rho * (momz + momz)) / (rho * rho)))) +
-          ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))) * (momx / rho)) - (Bx * (0.0 +
-          0.0 + (Bz * (rho / (rho * rho))))))
-        d_Bx := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * ((Bx + Bx) + 0.0 +
-          0.0))))) + ((1 / 2 : Real) * ((Bx + Bx) + 0.0 + 0.0))) * (momx / rho)) - (((Bx * (momx / rho)) + (By * (momy /
-          rho)) + (Bz * (momz / rho))) + (Bx * ((momx / rho) + 0.0 + 0.0))))
-        d_By := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + (By + By) +
-          0.0))))) + ((1 / 2 : Real) * (0.0 + (By + By) + 0.0))) * (momx / rho)) - (Bx * (0.0 + (momy / rho) + 0.0)))
-        d_Bz := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 + (Bz +
-          Bz)))))) + ((1 / 2 : Real) * (0.0 + 0.0 + (Bz + Bz)))) * (momx / rho)) - (Bx * (0.0 + 0.0 + (momz / rho))))
-        d_energy := (((1 + (((gas_gamma - 1) * (1 - (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0
-          + 0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0)))) * (momx / rho)) - (Bx * (0.0 + 0.0 + 0.0)))
-        d_psi := (((((gas_gamma - 1) * (-1 * (((1 / 2 : Real) * (0.0 + 0.0 + 0.0)) + ((1 / 2 : Real) * (0.0 + 0.0 +
-          0.0))))) + ((1 / 2 : Real) * (0.0 + 0.0 + 0.0))) * (momx / rho)) - (Bx * (0.0 + 0.0 + 0.0)))
+        d_rho := (((expr9 * expr33) + (expr38 * expr26)) - (Bx * ((Bx * expr26) + (By * expr27) + (Bz * expr34))))
+        d_momx := (((expr11 * expr33) + (expr38 * expr28)) - (Bx * (expr30 + 0 + 0)))
+        d_momy := ((expr12 * expr33) - (Bx * (0 + expr29 + 0)))
+        d_momz := ((expr13 * expr33) - (Bx * (0 + 0 + expr35)))
+        d_Bx := ((expr16 * expr33) - (((Bx * expr33) + (By * expr32) + (Bz * expr36)) + (Bx * (expr33 + 0 + 0))))
+        d_By := ((expr18 * expr33) - (Bx * (0 + expr32 + 0)))
+        d_Bz := ((expr20 * expr33) - (Bx * (0 + 0 + expr36)))
+        d_energy := (((1 + expr22) * expr33) - expr39)
+        d_psi := ((expr23 * expr33) - expr39)
       }
     flux_psi :=
       {
-        d_rho := 0.0
-        d_momx := 0.0
-        d_momy := 0.0
-        d_momz := 0.0
-        d_Bx := (chi * chi)
-        d_By := 0.0
-        d_Bz := 0.0
-        d_energy := 0.0
-        d_psi := 0.0
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := (ch * ch)
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
       }
   }
 
@@ -407,7 +361,8 @@ structure FluxJacobianEigendecomposition1D where
 noncomputable def xFluxJacobianEigenExprs (C : Coordinates) (P : Parameters) (U : State) : FluxJacobianEigen :=
   let x := C.x
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   let rho := U.rho
   let momx := U.momx
   let momy := U.momy
@@ -417,104 +372,29 @@ noncomputable def xFluxJacobianEigenExprs (C : Coordinates) (P : Parameters) (U 
   let Bz := U.Bz
   let energy := U.energy
   let psi := U.psi
+  let expr1 := (momx / rho)
+  let expr2 := (Bx * Bx)
+  let expr3 := (expr2 + (By * By) + (Bz * Bz))
+  let expr4 := ((Real.sqrt expr3) / (Real.sqrt rho))
+  let expr5 := (expr4 * expr4)
+  let expr6 := (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy
+    * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * expr3))))) / rho))
+  let expr7 := (expr6 * expr6)
+  let expr8 := (expr5 + expr7)
+  let expr9 := (Real.sqrt (expr2 / rho))
+  let expr10 := (Real.sqrt ((expr8 * expr8) - (4 * expr9 * expr9 * expr6 * expr6)))
+  let expr11 := (Real.sqrt ((1 / 2 : Real) * (expr5 + expr7 + expr10)))
+  let expr12 := (Real.sqrt ((1 / 2 : Real) * (expr8 - expr10)))
   {
-    lambda1 := -(chi)
-    lambda2 := ((momx / rho) - (Real.sqrt ((1 / 2 : Real) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))) + (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    lambda3 := ((momx / rho) - (Real.sqrt ((1 / 2 : Real) * (((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz
-      * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt
-      rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) +
-      ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) /
-      rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) -
-      (Real.sqrt ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx /
-      rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) /
-      rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-      - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1
-      / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By
-      * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) /
-      (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) /
-      rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz *
-      Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) /
-      rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz *
-      Bz))))))) / rho))))) - (4 * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) /
-      rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-      - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1
-      / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    lambda4 := ((momx / rho) - ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-    lambda5 := (momx / rho)
-    lambda6 := ((momx / rho) + ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-    lambda7 := ((momx / rho) + (Real.sqrt ((1 / 2 : Real) * (((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz
-      * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt
-      rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) +
-      ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) /
-      rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) -
-      (Real.sqrt ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx /
-      rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) /
-      rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-      - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1
-      / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By
-      * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) /
-      (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) /
-      rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz *
-      Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) /
-      rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz *
-      Bz))))))) / rho))))) - (4 * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) /
-      rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-      - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1
-      / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    lambda8 := ((momx / rho) + (Real.sqrt ((1 / 2 : Real) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))) + (Real.sqrt
-      ((((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) -
-      ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1)
-      * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2
-      : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)))) * ((((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz *
-      Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy *
-      momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) *
-      (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) /
-      rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho))))) - (4 *
-      ((momx / rho) - ((Real.sqrt ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * ((momx / rho) - ((Real.sqrt
-      ((Bx * Bx) + (By * By) + (Bz * Bz))) / (Real.sqrt rho))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy -
-      (((1 / 2 : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) *
-      ((Bx * Bx) + (By * By) + (Bz * Bz))))))) / rho)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy - (((1 / 2
-      : Real) * (((momx * momx) / rho) + ((momy * momy) / rho) + ((momz * momz) / rho))) + ((1 / 2 : Real) * ((Bx * Bx)
-      + (By * By) + (Bz * Bz))))))) / rho)))))))))
-    lambda9 := chi
+    lambda1 := (-(ch))
+    lambda2 := (expr1 - expr11)
+    lambda3 := (expr1 - expr12)
+    lambda4 := (expr1 - expr9)
+    lambda5 := expr1
+    lambda6 := (expr1 + expr9)
+    lambda7 := (expr1 + expr12)
+    lambda8 := (expr1 + expr11)
+    lambda9 := ch
   }
 
 noncomputable def fluxJacobianEigenvalues (C : Coordinates) (P : Parameters) (U : State) : FluxJacobianEigendecomposition1D :=
@@ -561,22 +441,22 @@ theorem xWaveStability (C : Coordinates) (P : Parameters) (U : State) :
     ((abs (xWaveSpeedExprs C P U).mu8) ≥ (abs (xFluxJacobianEigenExprs C P U).lambda8)) ∧
     ((abs (xWaveSpeedExprs C P U).mu9) ≥ (abs (xFluxJacobianEigenExprs C P U).lambda9)) := by
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
   constructor
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
-  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs]
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
+  . simp [xWaveSpeedExprs, xFluxJacobianEigenExprs] <;> ring_nf
 
 structure SpatialGradient where
   rho_x : Real
@@ -606,7 +486,8 @@ structure DiffusiveFluxes1D where
 noncomputable def xDiffusiveFluxExprs (C : Coordinates) (P : Parameters) (U : State) (DU : SpatialGradient) : DiffusiveFlux :=
   let x := C.x
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   let rho := U.rho
   let momx := U.momx
   let momy := U.momy
@@ -625,16 +506,17 @@ noncomputable def xDiffusiveFluxExprs (C : Coordinates) (P : Parameters) (U : St
   let Bz_x := DU.Bz_x
   let energy_x := DU.energy_x
   let psi_x := DU.psi_x
+
   {
-    diffusive_flux_rho := 0.0
-    diffusive_flux_momx := 0.0
-    diffusive_flux_momy := 0.0
-    diffusive_flux_momz := 0.0
-    diffusive_flux_Bx := 0.0
-    diffusive_flux_By := 0.0
-    diffusive_flux_Bz := 0.0
-    diffusive_flux_energy := 0.0
-    diffusive_flux_psi := 0.0
+    diffusive_flux_rho := 0
+    diffusive_flux_momx := 0
+    diffusive_flux_momy := 0
+    diffusive_flux_momz := 0
+    diffusive_flux_Bx := 0
+    diffusive_flux_By := 0
+    diffusive_flux_Bz := 0
+    diffusive_flux_energy := 0
+    diffusive_flux_psi := 0
   }
 
 noncomputable def diffusiveFluxes (C : Coordinates) (P : Parameters) (U : State) (DU : SpatialGradient) : DiffusiveFluxes1D :=
@@ -665,35 +547,333 @@ theorem xDiffusiveFluxConsistency (C : Coordinates) (U : State) (P : Parameters)
     ((xDiffusiveFluxExprs C P U DU).diffusive_flux_energy) = 0 ∧
     ((xDiffusiveFluxExprs C P U DU).diffusive_flux_psi) = 0 := by
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
   constructor
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
-  . simp only [xDiffusiveFluxExprs]
-    norm_num
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
+  . simp only [xDiffusiveFluxExprs] <;> ring_nf
+
+structure Source where
+  source_rho : Real
+  source_momx : Real
+  source_momy : Real
+  source_momz : Real
+  source_Bx : Real
+  source_By : Real
+  source_Bz : Real
+  source_energy : Real
+  source_psi : Real
+
+noncomputable def SourceExprs (C : Coordinates) (P : Parameters) (U : State) : Source :=
+  let x := C.x
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  let rho := U.rho
+  let momx := U.momx
+  let momy := U.momy
+  let momz := U.momz
+  let Bx := U.Bx
+  let By := U.By
+  let Bz := U.Bz
+  let energy := U.energy
+  let psi := U.psi
+
+  {
+    source_rho := 0
+    source_momx := 0
+    source_momy := 0
+    source_momz := 0
+    source_Bx := 0
+    source_By := 0
+    source_Bz := 0
+    source_energy := 0
+    source_psi := (-((((ch * ch) / (cp * cp)) * psi)))
+  }
+
+structure SourceSpeed where
+  mu1 : Real
+  mu2 : Real
+  mu3 : Real
+  mu4 : Real
+  mu5 : Real
+  mu6 : Real
+  mu7 : Real
+  mu8 : Real
+  mu9 : Real
+
+noncomputable def SourceSpeedExprs (C : Coordinates) (P : Parameters) (U : State) : SourceSpeed :=
+  let x := C.x
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  let rho := U.rho
+  let momx := U.momx
+  let momy := U.momy
+  let momz := U.momz
+  let Bx := U.Bx
+  let By := U.By
+  let Bz := U.Bz
+  let energy := U.energy
+  let psi := U.psi
+
+  {
+    mu1 := 0
+    mu2 := 0
+    mu3 := 0
+    mu4 := 0
+    mu5 := 0
+    mu6 := 0
+    mu7 := 0
+    mu8 := 0
+    mu9 := (-(((ch * ch) / (cp * cp))))
+  }
+
+structure SourceJacobian where
+  source_rho : StateGradient
+  source_momx : StateGradient
+  source_momy : StateGradient
+  source_momz : StateGradient
+  source_Bx : StateGradient
+  source_By : StateGradient
+  source_Bz : StateGradient
+  source_energy : StateGradient
+  source_psi : StateGradient
+
+noncomputable def SourceJacobianExprs (C : Coordinates) (P : Parameters) (U : State) : SourceJacobian :=
+  let x := C.x
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  let rho := U.rho
+  let momx := U.momx
+  let momy := U.momy
+  let momz := U.momz
+  let Bx := U.Bx
+  let By := U.By
+  let Bz := U.Bz
+  let energy := U.energy
+  let psi := U.psi
+  let expr1 := (-(0))
+  {
+    source_rho :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_momx :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_momy :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_momz :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_Bx :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_By :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_Bz :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_energy :=
+      {
+        d_rho := 0
+        d_momx := 0
+        d_momy := 0
+        d_momz := 0
+        d_Bx := 0
+        d_By := 0
+        d_Bz := 0
+        d_energy := 0
+        d_psi := 0
+      }
+    source_psi :=
+      {
+        d_rho := expr1
+        d_momx := expr1
+        d_momy := expr1
+        d_momz := expr1
+        d_Bx := expr1
+        d_By := expr1
+        d_Bz := expr1
+        d_energy := expr1
+        d_psi := (-(((ch * ch) / (cp * cp))))
+      }
+  }
+
+structure SourceJacobianEigen where
+  lambda1 : Real
+  lambda2 : Real
+  lambda3 : Real
+  lambda4 : Real
+  lambda5 : Real
+  lambda6 : Real
+  lambda7 : Real
+  lambda8 : Real
+  lambda9 : Real
+
+noncomputable def SourceJacobianEigenExprs (C : Coordinates) (P : Parameters) (U : State) : SourceJacobianEigen :=
+  let x := C.x
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  let rho := U.rho
+  let momx := U.momx
+  let momy := U.momy
+  let momz := U.momz
+  let Bx := U.Bx
+  let By := U.By
+  let Bz := U.Bz
+  let energy := U.energy
+  let psi := U.psi
+
+  {
+    lambda1 := 0
+    lambda2 := 0
+    lambda3 := 0
+    lambda4 := 0
+    lambda5 := 0
+    lambda6 := 0
+    lambda7 := 0
+    lambda8 := 0
+    lambda9 := (-(((ch * ch) / (cp * cp))))
+  }
+
+theorem SourceHyperbolicity (C : Coordinates) (P : Parameters) (U : State) :
+    (∃ r1 : Real, r1 = (SourceJacobianEigenExprs C P U).lambda1) ∧
+    (∃ r2 : Real, r2 = (SourceJacobianEigenExprs C P U).lambda2) ∧
+    (∃ r3 : Real, r3 = (SourceJacobianEigenExprs C P U).lambda3) ∧
+    (∃ r4 : Real, r4 = (SourceJacobianEigenExprs C P U).lambda4) ∧
+    (∃ r5 : Real, r5 = (SourceJacobianEigenExprs C P U).lambda5) ∧
+    (∃ r6 : Real, r6 = (SourceJacobianEigenExprs C P U).lambda6) ∧
+    (∃ r7 : Real, r7 = (SourceJacobianEigenExprs C P U).lambda7) ∧
+    (∃ r8 : Real, r8 = (SourceJacobianEigenExprs C P U).lambda8) ∧
+    (∃ r9 : Real, r9 = (SourceJacobianEigenExprs C P U).lambda9) := by
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda1, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda2, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda3, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda4, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda5, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda6, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda7, rfl⟩
+  constructor
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda8, rfl⟩
+  . refine ⟨(SourceJacobianEigenExprs C P U).lambda9, rfl⟩
+
+theorem SourceStability (C : Coordinates) (P : Parameters) (U : State) :
+    ((abs (SourceSpeedExprs C P U).mu1) ≥ (abs (SourceJacobianEigenExprs C P U).lambda1)) ∧
+    ((abs (SourceSpeedExprs C P U).mu2) ≥ (abs (SourceJacobianEigenExprs C P U).lambda2)) ∧
+    ((abs (SourceSpeedExprs C P U).mu3) ≥ (abs (SourceJacobianEigenExprs C P U).lambda3)) ∧
+    ((abs (SourceSpeedExprs C P U).mu4) ≥ (abs (SourceJacobianEigenExprs C P U).lambda4)) ∧
+    ((abs (SourceSpeedExprs C P U).mu5) ≥ (abs (SourceJacobianEigenExprs C P U).lambda5)) ∧
+    ((abs (SourceSpeedExprs C P U).mu6) ≥ (abs (SourceJacobianEigenExprs C P U).lambda6)) ∧
+    ((abs (SourceSpeedExprs C P U).mu7) ≥ (abs (SourceJacobianEigenExprs C P U).lambda7)) ∧
+    ((abs (SourceSpeedExprs C P U).mu8) ≥ (abs (SourceJacobianEigenExprs C P U).lambda8)) ∧
+    ((abs (SourceSpeedExprs C P U).mu9) ≥ (abs (SourceJacobianEigenExprs C P U).lambda9)) := by
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  constructor
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
+  . simp [SourceSpeedExprs, SourceJacobianEigenExprs] <;> ring_nf
 
 end hyperbolic_ideal_mhd_1d
 
-namespace hyperbolic_ideal_mhd_1d_lax_friedrichs
+namespace hyperbolic_ideal_mhd_1d_hll
 
 open hyperbolic_ideal_mhd_1d
 
@@ -738,2029 +918,108 @@ noncomputable def xWaveFamilyExprs (CL : Coordinates) (CR : Coordinates)
   let psi_L := UL.psi
   let psi_R := UR.psi
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
+  let expr1 := (rho_R - rho_L)
+  let expr2 := ((1 / 2 : Real) * expr1)
+  let expr3 := (momx_L / rho_L)
+  let expr4 := (Bx_L * Bx_L)
+  let expr5 := (expr4 + (By_L * By_L) + (Bz_L * Bz_L))
+  let expr6 := ((Real.sqrt expr5) / (Real.sqrt rho_L))
+  let expr7 := (expr6 * expr6)
+  let expr8 := (gas_gamma - 1)
+  let expr9 := ((momx_L * momx_L) / rho_L)
+  let expr10 := ((1 / 2 : Real) * expr5)
+  let expr11 := (expr8 * (energy_L - (((1 / 2 : Real) * (expr9 + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
+    rho_L))) + expr10)))
+  let expr12 := (Real.sqrt ((gas_gamma * expr11) / rho_L))
+  let expr13 := (expr12 * expr12)
+  let expr14 := (expr7 + expr13)
+  let expr15 := (Real.sqrt (expr4 / rho_L))
+  let expr16 := (Real.sqrt ((1 / 2 : Real) * (expr7 + expr13 + (Real.sqrt ((expr14 * expr14) - (4 * expr15 * expr15 *
+    expr12 * expr12))))))
+  let expr17 := (momx_R / rho_R)
+  let expr18 := (Bx_R * Bx_R)
+  let expr19 := (expr18 + (By_R * By_R) + (Bz_R * Bz_R))
+  let expr20 := ((Real.sqrt expr19) / (Real.sqrt rho_R))
+  let expr21 := (expr20 * expr20)
+  let expr22 := ((momx_R * momx_R) / rho_R)
+  let expr23 := ((1 / 2 : Real) * expr19)
+  let expr24 := (expr8 * (energy_R - (((1 / 2 : Real) * (expr22 + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
+    rho_R))) + expr23)))
+  let expr25 := (Real.sqrt ((gas_gamma * expr24) / rho_R))
+  let expr26 := (expr25 * expr25)
+  let expr27 := (expr21 + expr26)
+  let expr28 := (Real.sqrt (expr18 / rho_R))
+  let expr29 := (Real.sqrt ((1 / 2 : Real) * (expr21 + expr26 + (Real.sqrt ((expr27 * expr27) - (4 * expr28 * expr28 *
+    expr25 * expr25))))))
+  let expr30 := (min (expr3 - expr16) (expr17 - expr29))
+  let expr31 := (max (expr3 + expr16) (expr17 + expr29))
+  let expr32 := (expr30 + expr31)
+  let expr33 := (momx_R - momx_L)
+  let expr34 := (expr31 - expr30)
+  let expr35 := ((((1 / 2 : Real) * (expr32 * expr1)) - expr33) / expr34)
+  let expr36 := ((1 / 2 : Real) * expr33)
+  let expr37 := (expr24 + expr23)
+  let expr38 := (expr11 + expr10)
+  let expr39 := ((((1 / 2 : Real) * (expr32 * expr33)) - (((expr22 + expr37) - expr18) - ((expr9 + expr38) - expr4))) /
+    expr34)
+  let expr40 := (momy_R - momy_L)
+  let expr41 := ((1 / 2 : Real) * expr40)
+  let expr42 := ((((1 / 2 : Real) * (expr32 * expr40)) - ((((momx_R * momy_R) / rho_R) - (Bx_R * By_R)) - (((momx_L *
+    momy_L) / rho_L) - (Bx_L * By_L)))) / expr34)
+  let expr43 := (momz_R - momz_L)
+  let expr44 := ((1 / 2 : Real) * expr43)
+  let expr45 := ((((1 / 2 : Real) * (expr32 * expr43)) - ((((momx_R * momz_R) / rho_R) - (Bx_R * Bz_R)) - (((momx_L *
+    momz_L) / rho_L) - (Bx_L * Bz_L)))) / expr34)
+  let expr46 := (Bx_R - Bx_L)
+  let expr47 := ((1 / 2 : Real) * expr46)
+  let expr48 := (psi_R - psi_L)
+  let expr49 := ((((1 / 2 : Real) * (expr32 * expr46)) - expr48) / expr34)
+  let expr50 := (By_R - By_L)
+  let expr51 := ((1 / 2 : Real) * expr50)
+  let expr52 := (momy_R / rho_R)
+  let expr53 := (momy_L / rho_L)
+  let expr54 := ((((1 / 2 : Real) * (expr32 * expr50)) - (((By_R * expr17) - (Bx_R * expr52)) - ((By_L * expr3) - (Bx_L
+    * expr53)))) / expr34)
+  let expr55 := (Bz_R - Bz_L)
+  let expr56 := ((1 / 2 : Real) * expr55)
+  let expr57 := (momz_R / rho_R)
+  let expr58 := (momz_L / rho_L)
+  let expr59 := ((((1 / 2 : Real) * (expr32 * expr55)) - (((Bz_R * expr17) - (Bx_R * expr57)) - ((Bz_L * expr3) - (Bx_L
+    * expr58)))) / expr34)
+  let expr60 := (energy_R - energy_L)
+  let expr61 := ((1 / 2 : Real) * expr60)
+  let expr62 := ((((1 / 2 : Real) * (expr32 * expr60)) - ((((energy_R + expr37) * expr17) - (Bx_R * ((Bx_R * expr17) +
+    (By_R * expr52) + (Bz_R * expr57)))) - (((energy_L + expr38) * expr3) - (Bx_L * ((Bx_L * expr3) + (By_L * expr53) +
+    (Bz_L * expr58)))))) / expr34)
+  let expr63 := ((1 / 2 : Real) * expr48)
+  let expr64 := (ch * ch)
+  let expr65 := ((((1 / 2 : Real) * (expr32 * expr48)) - ((expr64 * Bx_R) - (expr64 * Bx_L))) / expr34)
   {
     wave1 :=
       {
-        wave_rho := ((1 / 2 : Real) * ((rho_R - rho_L) - ((momx_R - momx_L) / (max (max (abs ((momx_L / rho_L) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_momx := ((1 / 2 : Real) * ((momx_R - momx_L) - ((((((momx_R * momx_R) / rho_R) + (((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))) + ((1 / 2 : Real) * ((Bx_R
-          * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))) - (Bx_R * Bx_R)) - ((((momx_L * momx_L) / rho_L) + (((gas_gamma -
-          1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))) - (Bx_L * Bx_L))) / (max (max (abs ((momx_L / rho_L) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_momy := ((1 / 2 : Real) * ((momy_R - momy_L) - (((((momx_R * momy_R) / rho_R) - (Bx_R * By_R)) - (((momx_L
-          * momy_L) / rho_L) - (Bx_L * By_L))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) *
-          ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_momz := ((1 / 2 : Real) * ((momz_R - momz_L) - (((((momx_R * momz_R) / rho_R) - (Bx_R * Bz_R)) - (((momx_L
-          * momz_L) / rho_L) - (Bx_L * Bz_L))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) *
-          ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_Bx := ((1 / 2 : Real) * ((Bx_R - Bx_L) - ((psi_R - psi_L) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt
-          ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_By := ((1 / 2 : Real) * ((By_R - By_L) - ((((By_R * (momx_R / rho_R)) - (Bx_R * (momy_R / rho_R))) - ((By_L
-          * (momx_L / rho_L)) - (Bx_L * (momy_L / rho_L)))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_Bz := ((1 / 2 : Real) * ((Bz_R - Bz_L) - ((((Bz_R * (momx_R / rho_R)) - (Bx_R * (momz_R / rho_R))) - ((Bz_L
-          * (momx_L / rho_L)) - (Bx_L * (momz_L / rho_L)))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_energy := ((1 / 2 : Real) * ((energy_R - energy_L) - (((((energy_R + (((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))))) * (momx_R / rho_R)) - (Bx_R * ((Bx_R * (momx_R / rho_R)) + (By_R * (momy_R / rho_R))
-          + (Bz_R * (momz_R / rho_R))))) - (((energy_L + (((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))) * (momx_L / rho_L)) - (Bx_L * ((Bx_L * (momx_L / rho_L)) + (By_L * (momy_L / rho_L)) + (Bz_L *
-          (momz_L / rho_L)))))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L
-          / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_psi := ((1 / 2 : Real) * ((psi_R - psi_L) - ((((chi * chi) * Bx_R) - ((chi * chi) * Bx_L)) / (max (max (abs
-          ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L
-          * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L
-          * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
+        wave_rho := (expr2 + expr35)
+        wave_momx := (expr36 + expr39)
+        wave_momy := (expr41 + expr42)
+        wave_momz := (expr44 + expr45)
+        wave_Bx := (expr47 + expr49)
+        wave_By := (expr51 + expr54)
+        wave_Bz := (expr56 + expr59)
+        wave_energy := (expr61 + expr62)
+        wave_psi := (expr63 + expr65)
       }
     wave2 :=
       {
-        wave_rho := ((1 / 2 : Real) * ((rho_R - rho_L) + ((momx_R - momx_L) / (max (max (abs ((momx_L / rho_L) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_momx := ((1 / 2 : Real) * ((momx_R - momx_L) + ((((((momx_R * momx_R) / rho_R) + (((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))) + ((1 / 2 : Real) * ((Bx_R
-          * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))) - (Bx_R * Bx_R)) - ((((momx_L * momx_L) / rho_L) + (((gas_gamma -
-          1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))) - (Bx_L * Bx_L))) / (max (max (abs ((momx_L / rho_L) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_momy := ((1 / 2 : Real) * ((momy_R - momy_L) + (((((momx_R * momy_R) / rho_R) - (Bx_R * By_R)) - (((momx_L
-          * momy_L) / rho_L) - (Bx_L * By_L))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) *
-          ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_momz := ((1 / 2 : Real) * ((momz_R - momz_L) + (((((momx_R * momz_R) / rho_R) - (Bx_R * Bz_R)) - (((momx_L
-          * momz_L) / rho_L) - (Bx_L * Bz_L))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) *
-          ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_Bx := ((1 / 2 : Real) * ((Bx_R - Bx_L) + ((psi_R - psi_L) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt
-          ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt
-          ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs
-          ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
-        wave_By := ((1 / 2 : Real) * ((By_R - By_L) + ((((By_R * (momx_R / rho_R)) - (Bx_R * (momy_R / rho_R))) - ((By_L
-          * (momx_L / rho_L)) - (Bx_L * (momy_L / rho_L)))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_Bz := ((1 / 2 : Real) * ((Bz_R - Bz_L) + ((((Bz_R * (momx_R / rho_R)) - (Bx_R * (momz_R / rho_R))) - ((Bz_L
-          * (momx_L / rho_L)) - (Bx_L * (momz_L / rho_L)))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1
-          / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_energy := ((1 / 2 : Real) * ((energy_R - energy_L) + (((((energy_R + (((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))))) * (momx_R / rho_R)) - (Bx_R * ((Bx_R * (momx_R / rho_R)) + (By_R * (momy_R / rho_R))
-          + (Bz_R * (momz_R / rho_R))))) - (((energy_L + (((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))) * (momx_L / rho_L)) - (Bx_L * ((Bx_L * (momx_L / rho_L)) + (By_L * (momy_L / rho_L)) + (Bz_L *
-          (momz_L / rho_L)))))) / (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-          (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L
-          / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L)
-          - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4
-          * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-          ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) -
-          (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt
-          ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-          ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs
-          ((momx_R / rho_R) + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) +
-          (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R
-          * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-          ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)))))))))))))))
-        wave_psi := ((1 / 2 : Real) * ((psi_R - psi_L) + ((((chi * chi) * Bx_R) - ((chi * chi) * Bx_L)) / (max (max (abs
-          ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L)
-          + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 :
-          Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 :
-          Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L *
-          momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) +
-          (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-          rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-          ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L)
-          + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) /
-          rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-          * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L *
-          By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 /
-          2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-          2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-          ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-          ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-          rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L
-          * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L
-          * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-          (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-          ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L)
-          / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L /
-          rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-          momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-          Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-          + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-          (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-          - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-          rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L *
-          momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-          Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R)
-          + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-          (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R)
-          / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-          (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R
-          - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-          rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R
-          / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R /
-          rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt
-          ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R *
-          momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-          Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-          momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-          Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2 :
-          Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-          rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 /
-          2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 /
-          2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R)
-          - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-          ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-          * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R)
-          + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-          rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) /
-          rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) +
-          (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R *
-          By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 :
-          Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-          Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma
-          - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R *
-          momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4
-          * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) *
-          (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-          ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R)
-          + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-          (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-          ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))))))))
+        wave_rho := (expr2 - expr35)
+        wave_momx := (expr36 - expr39)
+        wave_momy := (expr41 - expr42)
+        wave_momz := (expr44 - expr45)
+        wave_Bx := (expr47 - expr49)
+        wave_By := (expr51 - expr54)
+        wave_Bz := (expr56 - expr59)
+        wave_energy := (expr61 - expr62)
+        wave_psi := (expr63 - expr65)
       }
   }
 
@@ -2771,95 +1030,59 @@ noncomputable def waves (CL : Coordinates) (CR : Coordinates)
   }
 
 theorem xWaveConsistency (C : Coordinates) (U : State) (P : Parameters) :
-    ((xWaveFamilyExprs C C U U P).wave1.wave_rho) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_rho) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_momx) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_momx) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_momy) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_momy) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_momz) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_momz) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_Bx) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_Bx) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_By) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_By) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_Bz) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_Bz) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_energy) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_energy) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave1.wave_psi) = 0.0 ∧
-    ((xWaveFamilyExprs C C U U P).wave2.wave_psi) = 0.0 := by
+    ((xWaveFamilyExprs C C U U P).wave1.wave_rho) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_rho) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_momx) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_momx) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_momy) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_momy) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_momz) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_momz) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_Bx) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_Bx) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_By) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_By) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_Bz) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_Bz) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_energy) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_energy) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave1.wave_psi) = 0 ∧
+    ((xWaveFamilyExprs C C U U P).wave2.wave_psi) = 0 := by
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
-  . simp [xWaveFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
+  . simp [xWaveFamilyExprs] <;> ring_nf <;> field_simp
 
 structure StateJump where
   jump_rho : Real
@@ -2957,31 +1180,22 @@ theorem xWaveJumpCondition (CL : Coordinates) (CR : Coordinates)
     ((xStateJumpExprs UL UR).jump_energy = (xWaveSumExprs CL CR UL UR P).wave_sum_energy) ∧
     ((xStateJumpExprs UL UR).jump_psi = (xWaveSumExprs CL CR UL UR P).wave_sum_psi) := by
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
   constructor
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
-  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs]
-    ring_nf
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
+  . simp [xStateJumpExprs, xWaveSumExprs, xWaveFamilyExprs] <;> (ring_nf)
 
 structure SpeedFamily where
   speed1 : Real
@@ -3013,222 +1227,36 @@ noncomputable def xSpeedFamilyExprs (CL : Coordinates) (CR : Coordinates)
   let psi_L := UL.psi
   let psi_R := UR.psi
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
+  let expr1 := (momx_L / rho_L)
+  let expr2 := (Bx_L * Bx_L)
+  let expr3 := (expr2 + (By_L * By_L) + (Bz_L * Bz_L))
+  let expr4 := ((Real.sqrt expr3) / (Real.sqrt rho_L))
+  let expr5 := (expr4 * expr4)
+  let expr6 := (gas_gamma - 1)
+  let expr7 := (Real.sqrt ((gas_gamma * (expr6 * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L
+    * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * expr3))))) / rho_L))
+  let expr8 := (expr7 * expr7)
+  let expr9 := (expr5 + expr8)
+  let expr10 := (Real.sqrt (expr2 / rho_L))
+  let expr11 := (Real.sqrt ((1 / 2 : Real) * (expr5 + expr8 + (Real.sqrt ((expr9 * expr9) - (4 * expr10 * expr10 * expr7
+    * expr7))))))
+  let expr12 := (momx_R / rho_R)
+  let expr13 := (Bx_R * Bx_R)
+  let expr14 := (expr13 + (By_R * By_R) + (Bz_R * Bz_R))
+  let expr15 := ((Real.sqrt expr14) / (Real.sqrt rho_R))
+  let expr16 := (expr15 * expr15)
+  let expr17 := (Real.sqrt ((gas_gamma * (expr6 * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R
+    * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * expr14))))) / rho_R))
+  let expr18 := (expr17 * expr17)
+  let expr19 := (expr16 + expr18)
+  let expr20 := (Real.sqrt (expr13 / rho_R))
+  let expr21 := (Real.sqrt ((1 / 2 : Real) * (expr16 + expr18 + (Real.sqrt ((expr19 * expr19) - (4 * expr20 * expr20 *
+    expr17 * expr17))))))
   {
-    speed1 := -((max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L
-      * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))
-      + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-      rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))
-      * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2
-      : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))
-      * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-      ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-      rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L)
-      / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))))
-      / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-      rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-      (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-      (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-      momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R)
-      + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2
-      : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-      Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-      rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))
-      * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2
-      : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))
-      * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-      ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-      rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-      (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-      (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-      ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-      ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-      rho_R)))))))))))))
-    speed2 := (max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))
-      + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-      rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))
-      * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L) + (Real.sqrt ((1 / 2
-      : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))
-      * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) +
-      ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) /
-      rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L)
-      / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))))))
-      / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt
-      rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-      ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-      (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) *
-      (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) *
-      ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-      Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-      (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-      (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-      ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-      ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-      rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-      (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) /
-      (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-      momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R)
-      + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2
-      : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 :
-      Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-      rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))
-      * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R) + (Real.sqrt ((1 / 2
-      : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))
-      * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) +
-      ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-      (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-      rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt
-      ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R)
-      / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))))))
-      / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt
-      rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))))
-      + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-      ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-      (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-      (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-      ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R *
-      Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) +
-      (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-      (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-      ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma *
-      ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-      ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) /
-      rho_R))))))))))))
+    speed1 := (min (expr1 - expr11) (expr12 - expr21))
+    speed2 := (max (expr1 + expr11) (expr12 + expr21))
   }
 
 noncomputable def speeds (CL : Coordinates) (CR : Coordinates)
@@ -3255,80 +1283,80 @@ noncomputable def xLeftFluctuationExprs (CL : Coordinates) (CR : Coordinates)
     (UL : State) (UR : State) (P : Parameters) : Fluctuation :=
   {
     fluctuation_rho := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momx := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momy := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momz := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_Bx := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_By := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_Bz := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_energy := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_psi := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * (min (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * (min (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
   }
 
 noncomputable def xRightFluctuationExprs (CL : Coordinates) (CR : Coordinates)
     (UL : State) (UR : State) (P : Parameters) : Fluctuation :=
   {
     fluctuation_rho := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momx := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momy := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_momz := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_Bx := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_By := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_Bz := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_energy := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
 
     fluctuation_psi := 
-      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0)) + 
-      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0))
+      ((xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * (max (xSpeedFamilyExprs CL CR UL UR P).speed1 0)) + 
+      ((xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * (max (xSpeedFamilyExprs CL CR UL UR P).speed2 0))
   }
 
 noncomputable def leftFluctuations (CL : Coordinates) (CR : Coordinates)
@@ -3344,96 +1372,60 @@ noncomputable def rightFluctuations (CL : Coordinates) (CR : Coordinates)
   }
 
 theorem xLeftFluctuationsConsistent (C : Coordinates) (U : State) (P : Parameters) :
-    ((xLeftFluctuationExprs C C U U P).fluctuation_rho) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_momx) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_momy) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_momz) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_Bx) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_By) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_Bz) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_energy) = 0.0 ∧
-    ((xLeftFluctuationExprs C C U U P).fluctuation_psi) = 0.0 := by
+    ((xLeftFluctuationExprs C C U U P).fluctuation_rho) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_momx) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_momy) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_momz) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_Bx) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_By) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_Bz) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_energy) = 0 ∧
+    ((xLeftFluctuationExprs C C U U P).fluctuation_psi) = 0 := by
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
-  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
+  . simp [xLeftFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
 
 theorem xRightFluctuationsConsistent (C : Coordinates) (U : State) (P : Parameters) :
-    ((xRightFluctuationExprs C C U U P).fluctuation_rho) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_momx) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_momy) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_momz) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_Bx) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_By) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_Bz) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_energy) = 0.0 ∧
-    ((xRightFluctuationExprs C C U U P).fluctuation_psi) = 0.0 := by
+    ((xRightFluctuationExprs C C U U P).fluctuation_rho) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_momx) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_momy) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_momz) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_Bx) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_By) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_Bz) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_energy) = 0 ∧
+    ((xRightFluctuationExprs C C U U P).fluctuation_psi) = 0 := by
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
   constructor
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
-  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs]
-    ring_nf
-    field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
+  . simp [xRightFluctuationExprs, xWaveFamilyExprs, xSpeedFamilyExprs] <;> ring_nf <;> field_simp
 
 structure FluxJump where
   flux_jump_rho : Real
@@ -3503,9 +1495,20 @@ noncomputable def fluctuationSums (CL : Coordinates) (CR : Coordinates)
     xFluctuationSum := xFluctuationSumExprs CL CR UL UR P
   }
 
+lemma two_wave_flux_jump (sL sR J F w1 w2 : Real) (gap : sR - sL ≠ 0)
+    (h1 : w1 = (1 / 2 : Real) * J + ((1 / 2 : Real) * ((sL + sR) * J) - F) / (sR - sL))
+    (h2 : w2 = (1 / 2 : Real) * J - ((1 / 2 : Real) * ((sL + sR) * J) - F) / (sR - sL)) :
+    F = w1 * sL + w2 * sR := by
+  subst h1 h2
+  field_simp
+  ring
+
+lemma Rinv_sym_gap (a : Real) : (a - -a)⁻¹ = (1 / 2 : Real) * a⁻¹ := by
+  rw [show a - -a = 2 * a by ring, mul_inv]
+  ring
+
 theorem xFluxConservative (CL : Coordinates) (CR : Coordinates)
-    (UL : State) (UR : State) (P : Parameters)
-    (Speed1Nondegenerate : (
+    (UL : State) (UR : State) (P : Parameters) (SpeedGapNondegenerate : (
       let x_L := CL.x
       let x_R := CR.x
       let rho_L := UL.rho
@@ -3527,245 +1530,34 @@ theorem xFluxConservative (CL : Coordinates) (CR : Coordinates)
       let psi_L := UL.psi
       let psi_R := UR.psi
       let gas_gamma := P.gas_gamma
-      let chi := P.chi
-      (-((max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) +
-        (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L
-        - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L)))
-        + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-        rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-        (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-        (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L)
-        + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L /
-        rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L)
-        - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-        (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-        ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-        (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-        rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R)
-        + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) -
-        ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-        ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R))))))))))))) ≠ 0)))
-    (Speed2Nondegenerate : (
-      let x_L := CL.x
-      let x_R := CR.x
-      let rho_L := UL.rho
-      let rho_R := UR.rho
-      let momx_L := UL.momx
-      let momx_R := UR.momx
-      let momy_L := UL.momy
-      let momy_R := UR.momy
-      let momz_L := UL.momz
-      let momz_R := UR.momz
-      let Bx_L := UL.Bx
-      let Bx_R := UR.Bx
-      let By_L := UL.By
-      let By_R := UR.By
-      let Bz_L := UL.Bz
-      let Bz_R := UR.Bz
-      let energy_L := UL.energy
-      let energy_R := UR.energy
-      let psi_L := UL.psi
-      let psi_R := UR.psi
-      let gas_gamma := P.gas_gamma
-      let chi := P.chi
-      ((max (max (abs ((momx_L / rho_L) - (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L)
-        + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L
-        * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1
-        / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 /
-        2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) /
-        rho_L))) + (Real.sqrt ((((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-        (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) /
-        (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)))))))))) (abs ((momx_L / rho_L)
-        + (Real.sqrt ((1 / 2 : Real) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))) + (Real.sqrt ((((((momx_L /
-        rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L)
-        - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L)))) * ((((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L *
-        Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) - ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L)))
-        / (Real.sqrt rho_L)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L *
-        momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L *
-        Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L -
-        (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) +
-        ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))))) - (4 * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * ((momx_L / rho_L) -
-        ((Real.sqrt ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))) / (Real.sqrt rho_L))) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) + ((momy_L * momy_L) / rho_L) +
-        ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) + (Bz_L * Bz_L))))))) / rho_L))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
-        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * ((Bx_L * Bx_L) + (By_L * By_L) +
-        (Bz_L * Bz_L))))))) / rho_L))))))))))) (max (abs ((momx_R / rho_R) - (Real.sqrt ((1 / 2 : Real) * ((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) *
-        (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) *
-        ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) *
-        (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) /
-        rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)))))))))) (abs ((momx_R / rho_R)
-        + (Real.sqrt ((1 / 2 : Real) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))) + (Real.sqrt ((((((momx_R /
-        rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R)
-        - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma
-        * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R)))) * ((((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R *
-        Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) - ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R)))
-        / (Real.sqrt rho_R)))) + ((Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R *
-        momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R *
-        Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R)) * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R -
-        (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) +
-        ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))))) - (4 * ((momx_R / rho_R) -
-        ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * ((momx_R / rho_R) -
-        ((Real.sqrt ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))) / (Real.sqrt rho_R))) * (Real.sqrt ((gas_gamma *
-        ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) + ((momy_R * momy_R) / rho_R) +
-        ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) + (Bz_R * Bz_R))))))) / rho_R))
-        * (Real.sqrt ((gas_gamma * ((gas_gamma - 1) * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
-        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * ((Bx_R * Bx_R) + (By_R * By_R) +
-        (Bz_R * Bz_R))))))) / rho_R)))))))))))) ≠ 0))) : 
-    ((xFluxJumpExprs CL CR UL UR P).flux_jump_rho = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_rho) ∧
+      let ch := P.ch
+      let cp := P.cp
+      let expr1 := (momx_L / rho_L)
+      let expr2 := (Bx_L * Bx_L)
+      let expr3 := (expr2 + (By_L * By_L) + (Bz_L * Bz_L))
+      let expr4 := ((Real.sqrt expr3) / (Real.sqrt rho_L))
+      let expr5 := (expr4 * expr4)
+      let expr6 := (gas_gamma - 1)
+      let expr7 := (Real.sqrt ((gas_gamma * (expr6 * (energy_L - (((1 / 2 : Real) * (((momx_L * momx_L) / rho_L) +
+        ((momy_L * momy_L) / rho_L) + ((momz_L * momz_L) / rho_L))) + ((1 / 2 : Real) * expr3))))) / rho_L))
+      let expr8 := (expr7 * expr7)
+      let expr9 := (expr5 + expr8)
+      let expr10 := (Real.sqrt (expr2 / rho_L))
+      let expr11 := (Real.sqrt ((1 / 2 : Real) * (expr5 + expr8 + (Real.sqrt ((expr9 * expr9) - (4 * expr10 * expr10 *
+        expr7 * expr7))))))
+      let expr12 := (momx_R / rho_R)
+      let expr13 := (Bx_R * Bx_R)
+      let expr14 := (expr13 + (By_R * By_R) + (Bz_R * Bz_R))
+      let expr15 := ((Real.sqrt expr14) / (Real.sqrt rho_R))
+      let expr16 := (expr15 * expr15)
+      let expr17 := (Real.sqrt ((gas_gamma * (expr6 * (energy_R - (((1 / 2 : Real) * (((momx_R * momx_R) / rho_R) +
+        ((momy_R * momy_R) / rho_R) + ((momz_R * momz_R) / rho_R))) + ((1 / 2 : Real) * expr14))))) / rho_R))
+      let expr18 := (expr17 * expr17)
+      let expr19 := (expr16 + expr18)
+      let expr20 := (Real.sqrt (expr13 / rho_R))
+      let expr21 := (Real.sqrt ((1 / 2 : Real) * (expr16 + expr18 + (Real.sqrt ((expr19 * expr19) - (4 * expr20 * expr20
+        * expr17 * expr17))))))
+      ((max (expr1 + expr11) (expr12 + expr21)) - (min (expr1 - expr11) (expr12 - expr21)) ≠ 0))) :    ((xFluxJumpExprs CL CR UL UR P).flux_jump_rho = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_rho) ∧
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_momx = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momx) ∧
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_momy = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momy) ∧
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_momz = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momz) ∧
@@ -3773,188 +1565,107 @@ theorem xFluxConservative (CL : Coordinates) (CR : Coordinates)
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_By = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_By) ∧
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_Bz = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_Bz) ∧
     ((xFluxJumpExprs CL CR UL UR P).flux_jump_energy = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_energy) ∧
-    ((xFluxJumpExprs CL CR UL UR P).flux_jump_psi = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_psi) := by
-  let maxSpeed := (xSpeedFamilyExprs CL CR UL UR P).speed2
-  let flux_jump_rho := (xFluxJumpExprs CL CR UL UR P).flux_jump_rho
-  let flux_jump_momx := (xFluxJumpExprs CL CR UL UR P).flux_jump_momx
-  let flux_jump_momy := (xFluxJumpExprs CL CR UL UR P).flux_jump_momy
-  let flux_jump_momz := (xFluxJumpExprs CL CR UL UR P).flux_jump_momz
-  let flux_jump_Bx := (xFluxJumpExprs CL CR UL UR P).flux_jump_Bx
-  let flux_jump_By := (xFluxJumpExprs CL CR UL UR P).flux_jump_By
-  let flux_jump_Bz := (xFluxJumpExprs CL CR UL UR P).flux_jump_Bz
-  let flux_jump_energy := (xFluxJumpExprs CL CR UL UR P).flux_jump_energy
-  let flux_jump_psi := (xFluxJumpExprs CL CR UL UR P).flux_jump_psi
-  have speedNondegenerate : maxSpeed ≠ 0 := by
-    simpa [maxSpeed, xSpeedFamilyExprs] using Speed2Nondegenerate
-  have speedNonNegative : 0 ≤ maxSpeed := by
-    dsimp [maxSpeed, xSpeedFamilyExprs]
-    exact le_trans (le_trans (abs_nonneg _) (le_max_left _ _)) (le_max_left _ _)
-  have speed1Negative : (xSpeedFamilyExprs CL CR UL UR P).speed1 = -maxSpeed := by
-    rfl
-  have speed2Positive : (xSpeedFamilyExprs CL CR UL UR P).speed2 = maxSpeed := by
-    rfl
-  have minSpeed1 : min (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0 = -maxSpeed := by
-    rw [speed1Negative, show (0.0 : Real) = 0 by norm_num]
-    exact min_eq_left (neg_nonpos.mpr speedNonNegative)
-  have maxSpeed1 : max (xSpeedFamilyExprs CL CR UL UR P).speed1 0.0 = 0 := by
-    rw [speed1Negative, show (0.0 : Real) = 0 by norm_num]
-    exact max_eq_right (neg_nonpos.mpr speedNonNegative)
-  have minSpeed2 : min (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0 = 0 := by
-    rw [speed2Positive, show (0.0 : Real) = 0 by norm_num]
-    exact min_eq_right speedNonNegative
-  have maxSpeed2 : max (xSpeedFamilyExprs CL CR UL UR P).speed2 0.0 = maxSpeed := by
-    rw [speed2Positive, show (0.0 : Real) = 0 by norm_num]
-    exact max_eq_left speedNonNegative
-  have laxFriedrichsIdentity (jump flux : Real) :
-      flux = (1 / 2 : Real) * (jump - flux / maxSpeed) * (-maxSpeed) +
-        (1 / 2 : Real) * (jump + flux / maxSpeed) * maxSpeed := by
-    field_simp [speedNondegenerate]
-    ring
-  have wave1_rho : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_rho - flux_jump_rho / maxSpeed) := by
-    rfl
-  have wave2_rho : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_rho + flux_jump_rho / maxSpeed) := by
-    rfl
-  have wave1_momx : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momx - flux_jump_momx / maxSpeed) := by
-    rfl
-  have wave2_momx : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momx + flux_jump_momx / maxSpeed) := by
-    rfl
-  have wave1_momy : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momy - flux_jump_momy / maxSpeed) := by
-    rfl
-  have wave2_momy : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momy + flux_jump_momy / maxSpeed) := by
-    rfl
-  have wave1_momz : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momz - flux_jump_momz / maxSpeed) := by
-    rfl
-  have wave2_momz : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momz + flux_jump_momz / maxSpeed) := by
-    rfl
-  have wave1_Bx : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bx - flux_jump_Bx / maxSpeed) := by
-    rfl
-  have wave2_Bx : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bx + flux_jump_Bx / maxSpeed) := by
-    rfl
-  have wave1_By : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_By =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_By - flux_jump_By / maxSpeed) := by
-    rfl
-  have wave2_By : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_By =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_By + flux_jump_By / maxSpeed) := by
-    rfl
-  have wave1_Bz : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bz - flux_jump_Bz / maxSpeed) := by
-    rfl
-  have wave2_Bz : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bz + flux_jump_Bz / maxSpeed) := by
-    rfl
-  have wave1_energy : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_energy - flux_jump_energy / maxSpeed) := by
-    rfl
-  have wave2_energy : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_energy + flux_jump_energy / maxSpeed) := by
-    rfl
-  have wave1_psi : (xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_psi - flux_jump_psi / maxSpeed) := by
-    rfl
-  have wave2_psi : (xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi =
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_psi + flux_jump_psi / maxSpeed) := by
-    rfl
-  have sum_rho : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_rho =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_momx : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momx =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_momy : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momy =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_momz : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momz =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_Bx : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_Bx =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_By : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_By =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_Bz : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_Bz =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_energy : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_energy =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  have sum_psi : (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_psi =
-      (xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * (-maxSpeed) +
-        (xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * maxSpeed := by
-    simp [xFluctuationSumExprs, xLeftFluctuationExprs, xRightFluctuationExprs,
-      minSpeed1, maxSpeed1, minSpeed2, maxSpeed2]
-  constructor
-  . rw [sum_rho, wave1_rho, wave2_rho]
-    change flux_jump_rho = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_rho - flux_jump_rho / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_rho + flux_jump_rho / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_rho flux_jump_rho
-  constructor
-  . rw [sum_momx, wave1_momx, wave2_momx]
-    change flux_jump_momx = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momx - flux_jump_momx / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momx + flux_jump_momx / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_momx flux_jump_momx
-  constructor
-  . rw [sum_momy, wave1_momy, wave2_momy]
-    change flux_jump_momy = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momy - flux_jump_momy / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momy + flux_jump_momy / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_momy flux_jump_momy
-  constructor
-  . rw [sum_momz, wave1_momz, wave2_momz]
-    change flux_jump_momz = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momz - flux_jump_momz / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_momz + flux_jump_momz / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_momz flux_jump_momz
-  constructor
-  . rw [sum_Bx, wave1_Bx, wave2_Bx]
-    change flux_jump_Bx = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bx - flux_jump_Bx / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bx + flux_jump_Bx / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_Bx flux_jump_Bx
-  constructor
-  . rw [sum_By, wave1_By, wave2_By]
-    change flux_jump_By = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_By - flux_jump_By / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_By + flux_jump_By / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_By flux_jump_By
-  constructor
-  . rw [sum_Bz, wave1_Bz, wave2_Bz]
-    change flux_jump_Bz = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bz - flux_jump_Bz / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_Bz + flux_jump_Bz / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_Bz flux_jump_Bz
-  constructor
-  . rw [sum_energy, wave1_energy, wave2_energy]
-    change flux_jump_energy = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_energy - flux_jump_energy / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_energy + flux_jump_energy / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_energy flux_jump_energy
-  . rw [sum_psi, wave1_psi, wave2_psi]
-    change flux_jump_psi = (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_psi - flux_jump_psi / maxSpeed) * (-maxSpeed) +
-      (1 / 2 : Real) * ((xStateJumpExprs UL UR).jump_psi + flux_jump_psi / maxSpeed) * maxSpeed
-    exact laxFriedrichsIdentity (xStateJumpExprs UL UR).jump_psi flux_jump_psi
+    ((xFluxJumpExprs CL CR UL UR P).flux_jump_psi = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_psi) := by 
+    set sL := (xSpeedFamilyExprs CL CR UL UR P).speed1 with hsL
+    set sR := (xSpeedFamilyExprs CL CR UL UR P).speed2 with hsR
+    have gap : sR - sL ≠ 0 := by simpa only [hsL, hsR, xSpeedFamilyExprs]
+      using SpeedGapNondegenerate
+    have fluctuationSum : ∀ w1 w2 : ℝ,
+      w1 * min sL 0 + w2 * min sR 0 + (w1 * max sL 0 + w2 * max sR 0)
+      = w1 * sL + w2 * sR := by
+      intro w1 w2
+      linear_combination w1 * min_add_max sL 0 + w2 * min_add_max sR 0
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_rho
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_rho * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_rho * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_rho _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_rho :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_momx
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momx * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momx * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_momx _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momx :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_momy
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momy * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momy * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_momy _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momy :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_momz
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_momz * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_momz * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_momz _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_momz :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_Bx
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bx * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bx * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_Bx _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_Bx :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_By
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_By * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_By * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_By _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_By :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_Bz
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_Bz * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_Bz * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_Bz _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_Bz :=
+                  (fluctuationSum _ _).symm
+    constructor
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_energy
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_energy * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_energy * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_energy _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_energy :=
+                  (fluctuationSum _ _).symm
+    . calc (xFluxJumpExprs CL CR UL UR P).flux_jump_psi
+        = (xWaveFamilyExprs CL CR UL UR P).wave1.wave_psi * sL + (xWaveFamilyExprs CL CR UL UR P).wave2.wave_psi * sR :=
+              two_wave_flux_jump sL sR (xStateJumpExprs UL UR).jump_psi _ _ _ gap
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+                (by simp only [hsL, hsR, xWaveFamilyExprs, xSpeedFamilyExprs, xStateJumpExprs,
+                      xFluxJumpExprs, xFluxExprs, div_eq_mul_inv, Rinv_sym_gap] <;> first | rfl | ring)
+      _ = (xFluctuationSumExprs CL CR UL UR P).fluctuation_sum_psi :=
+                  (fluctuationSum _ _).symm
 
-end hyperbolic_ideal_mhd_1d_lax_friedrichs
+end hyperbolic_ideal_mhd_1d_hll
 
 namespace hyperbolic_ideal_mhd_1d_minmod
 
@@ -4007,25 +1718,26 @@ noncomputable def xLeftReconstructionExprs (CL : Coordinates) (C : Coordinates) 
   let psi := U.psi
   let psi_R := UR.psi
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   {
-    reconstruction_rho := (rho - ((1 / 2 : Real) * ((max 0.0 (min (rho - rho_L) (rho_R - rho))) + (min 0.0 (max (rho -
+    reconstruction_rho := (rho - ((1 / 2 : Real) * ((max 0 (min (rho - rho_L) (rho_R - rho))) + (min 0 (max (rho -
       rho_L) (rho_R - rho))))))
-    reconstruction_momx := (momx - ((1 / 2 : Real) * ((max 0.0 (min (momx - momx_L) (momx_R - momx))) + (min 0.0 (max
-      (momx - momx_L) (momx_R - momx))))))
-    reconstruction_momy := (momy - ((1 / 2 : Real) * ((max 0.0 (min (momy - momy_L) (momy_R - momy))) + (min 0.0 (max
-      (momy - momy_L) (momy_R - momy))))))
-    reconstruction_momz := (momz - ((1 / 2 : Real) * ((max 0.0 (min (momz - momz_L) (momz_R - momz))) + (min 0.0 (max
-      (momz - momz_L) (momz_R - momz))))))
-    reconstruction_Bx := (Bx - ((1 / 2 : Real) * ((max 0.0 (min (Bx - Bx_L) (Bx_R - Bx))) + (min 0.0 (max (Bx - Bx_L)
-      (Bx_R - Bx))))))
-    reconstruction_By := (By - ((1 / 2 : Real) * ((max 0.0 (min (By - By_L) (By_R - By))) + (min 0.0 (max (By - By_L)
-      (By_R - By))))))
-    reconstruction_Bz := (Bz - ((1 / 2 : Real) * ((max 0.0 (min (Bz - Bz_L) (Bz_R - Bz))) + (min 0.0 (max (Bz - Bz_L)
-      (Bz_R - Bz))))))
-    reconstruction_energy := (energy - ((1 / 2 : Real) * ((max 0.0 (min (energy - energy_L) (energy_R - energy))) + (min
-      0.0 (max (energy - energy_L) (energy_R - energy))))))
-    reconstruction_psi := (psi - ((1 / 2 : Real) * ((max 0.0 (min (psi - psi_L) (psi_R - psi))) + (min 0.0 (max (psi -
+    reconstruction_momx := (momx - ((1 / 2 : Real) * ((max 0 (min (momx - momx_L) (momx_R - momx))) + (min 0 (max (momx
+      - momx_L) (momx_R - momx))))))
+    reconstruction_momy := (momy - ((1 / 2 : Real) * ((max 0 (min (momy - momy_L) (momy_R - momy))) + (min 0 (max (momy
+      - momy_L) (momy_R - momy))))))
+    reconstruction_momz := (momz - ((1 / 2 : Real) * ((max 0 (min (momz - momz_L) (momz_R - momz))) + (min 0 (max (momz
+      - momz_L) (momz_R - momz))))))
+    reconstruction_Bx := (Bx - ((1 / 2 : Real) * ((max 0 (min (Bx - Bx_L) (Bx_R - Bx))) + (min 0 (max (Bx - Bx_L) (Bx_R
+      - Bx))))))
+    reconstruction_By := (By - ((1 / 2 : Real) * ((max 0 (min (By - By_L) (By_R - By))) + (min 0 (max (By - By_L) (By_R
+      - By))))))
+    reconstruction_Bz := (Bz - ((1 / 2 : Real) * ((max 0 (min (Bz - Bz_L) (Bz_R - Bz))) + (min 0 (max (Bz - Bz_L) (Bz_R
+      - Bz))))))
+    reconstruction_energy := (energy - ((1 / 2 : Real) * ((max 0 (min (energy - energy_L) (energy_R - energy))) + (min 0
+      (max (energy - energy_L) (energy_R - energy))))))
+    reconstruction_psi := (psi - ((1 / 2 : Real) * ((max 0 (min (psi - psi_L) (psi_R - psi))) + (min 0 (max (psi -
       psi_L) (psi_R - psi))))))
   }
 
@@ -4062,25 +1774,26 @@ noncomputable def xRightReconstructionExprs (CL : Coordinates) (C : Coordinates)
   let psi := U.psi
   let psi_R := UR.psi
   let gas_gamma := P.gas_gamma
-  let chi := P.chi
+  let ch := P.ch
+  let cp := P.cp
   {
-    reconstruction_rho := (rho + ((1 / 2 : Real) * ((max 0.0 (min (rho - rho_L) (rho_R - rho))) + (min 0.0 (max (rho -
+    reconstruction_rho := (rho + ((1 / 2 : Real) * ((max 0 (min (rho - rho_L) (rho_R - rho))) + (min 0 (max (rho -
       rho_L) (rho_R - rho))))))
-    reconstruction_momx := (momx + ((1 / 2 : Real) * ((max 0.0 (min (momx - momx_L) (momx_R - momx))) + (min 0.0 (max
-      (momx - momx_L) (momx_R - momx))))))
-    reconstruction_momy := (momy + ((1 / 2 : Real) * ((max 0.0 (min (momy - momy_L) (momy_R - momy))) + (min 0.0 (max
-      (momy - momy_L) (momy_R - momy))))))
-    reconstruction_momz := (momz + ((1 / 2 : Real) * ((max 0.0 (min (momz - momz_L) (momz_R - momz))) + (min 0.0 (max
-      (momz - momz_L) (momz_R - momz))))))
-    reconstruction_Bx := (Bx + ((1 / 2 : Real) * ((max 0.0 (min (Bx - Bx_L) (Bx_R - Bx))) + (min 0.0 (max (Bx - Bx_L)
-      (Bx_R - Bx))))))
-    reconstruction_By := (By + ((1 / 2 : Real) * ((max 0.0 (min (By - By_L) (By_R - By))) + (min 0.0 (max (By - By_L)
-      (By_R - By))))))
-    reconstruction_Bz := (Bz + ((1 / 2 : Real) * ((max 0.0 (min (Bz - Bz_L) (Bz_R - Bz))) + (min 0.0 (max (Bz - Bz_L)
-      (Bz_R - Bz))))))
-    reconstruction_energy := (energy + ((1 / 2 : Real) * ((max 0.0 (min (energy - energy_L) (energy_R - energy))) + (min
-      0.0 (max (energy - energy_L) (energy_R - energy))))))
-    reconstruction_psi := (psi + ((1 / 2 : Real) * ((max 0.0 (min (psi - psi_L) (psi_R - psi))) + (min 0.0 (max (psi -
+    reconstruction_momx := (momx + ((1 / 2 : Real) * ((max 0 (min (momx - momx_L) (momx_R - momx))) + (min 0 (max (momx
+      - momx_L) (momx_R - momx))))))
+    reconstruction_momy := (momy + ((1 / 2 : Real) * ((max 0 (min (momy - momy_L) (momy_R - momy))) + (min 0 (max (momy
+      - momy_L) (momy_R - momy))))))
+    reconstruction_momz := (momz + ((1 / 2 : Real) * ((max 0 (min (momz - momz_L) (momz_R - momz))) + (min 0 (max (momz
+      - momz_L) (momz_R - momz))))))
+    reconstruction_Bx := (Bx + ((1 / 2 : Real) * ((max 0 (min (Bx - Bx_L) (Bx_R - Bx))) + (min 0 (max (Bx - Bx_L) (Bx_R
+      - Bx))))))
+    reconstruction_By := (By + ((1 / 2 : Real) * ((max 0 (min (By - By_L) (By_R - By))) + (min 0 (max (By - By_L) (By_R
+      - By))))))
+    reconstruction_Bz := (Bz + ((1 / 2 : Real) * ((max 0 (min (Bz - Bz_L) (Bz_R - Bz))) + (min 0 (max (Bz - Bz_L) (Bz_R
+      - Bz))))))
+    reconstruction_energy := (energy + ((1 / 2 : Real) * ((max 0 (min (energy - energy_L) (energy_R - energy))) + (min 0
+      (max (energy - energy_L) (energy_R - energy))))))
+    reconstruction_psi := (psi + ((1 / 2 : Real) * ((max 0 (min (psi - psi_L) (psi_R - psi))) + (min 0 (max (psi -
       psi_L) (psi_R - psi))))))
   }
 
@@ -4107,40 +1820,22 @@ theorem xLeftReconstructionConsistent (C : Coordinates) (U : State) (P : Paramet
     ((xLeftReconstructionExprs C C C U U U P).reconstruction_energy) = U.energy ∧
     ((xLeftReconstructionExprs C C C U U U P).reconstruction_psi) = U.psi := by
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
 
 theorem xRightReconstructionConsistent (C : Coordinates) (U : State) (P : Parameters) :
     ((xRightReconstructionExprs C C C U U U P).reconstruction_rho) = U.rho ∧
@@ -4153,40 +1848,22 @@ theorem xRightReconstructionConsistent (C : Coordinates) (U : State) (P : Parame
     ((xRightReconstructionExprs C C C U U U P).reconstruction_energy) = U.energy ∧
     ((xRightReconstructionExprs C C C U U U P).reconstruction_psi) = U.psi := by
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
 
 theorem xLeftReconstructionLinearityPreservation (CL : Coordinates) (C : Coordinates) (CR : Coordinates)
     (U : State) (P : Parameters) (D : Real) :
@@ -4224,40 +1901,22 @@ theorem xLeftReconstructionLinearityPreservation (CL : Coordinates) (C : Coordin
     ((xLeftReconstructionExprs CL C CR UL U UR P).reconstruction_energy) = U.energy - ((1 / 2 : Real) * D) ∧
     ((xLeftReconstructionExprs CL C CR UL U UR P).reconstruction_psi) = U.psi - ((1 / 2 : Real) * D) := by
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
-  . simp [xLeftReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
+  . simp [xLeftReconstructionExprs] <;> ring_nf <;> simp
 
 theorem xRightReconstructionLinearityPreservation (CL : Coordinates) (C : Coordinates) (CR : Coordinates)
     (U : State) (P : Parameters) (D : Real) :
@@ -4295,40 +1954,22 @@ theorem xRightReconstructionLinearityPreservation (CL : Coordinates) (C : Coordi
     ((xRightReconstructionExprs CL C CR UL U UR P).reconstruction_energy) = U.energy + ((1 / 2 : Real) * D) ∧
     ((xRightReconstructionExprs CL C CR UL U UR P).reconstruction_psi) = U.psi + ((1 / 2 : Real) * D) := by
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
   constructor
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
-  . simp [xRightReconstructionExprs]
-    ring_nf
-    simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
+  . simp [xRightReconstructionExprs] <;> ring_nf <;> simp
 
 theorem xReconstructionSymmetric (CL : Coordinates) (C : Coordinates) (CR : Coordinates)
     (UL : State) (U : State) (UR : State) (P : Parameters) :
@@ -4342,58 +1983,645 @@ theorem xReconstructionSymmetric (CL : Coordinates) (C : Coordinates) (CR : Coor
     ((xLeftReconstructionExprs CL C CR UL U UR P).reconstruction_energy) = ((xRightReconstructionExprs CR C CL UR U UL P).reconstruction_energy) ∧
     ((xLeftReconstructionExprs CL C CR UL U UR P).reconstruction_psi) = ((xRightReconstructionExprs CR C CL UR U UL P).reconstruction_psi) := by
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
   constructor
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
-  . simp [xLeftReconstructionExprs, xRightReconstructionExprs]
-    ring_nf
-    field_simp
-    simp only [min_def, max_def]
+  . simp [xLeftReconstructionExprs, xRightReconstructionExprs] <;>
+    ring_nf <;>
+    field_simp <;>
+    simp only [min_def, max_def] <;>
     split_ifs <;> linarith
 
 end hyperbolic_ideal_mhd_1d_minmod
-                
+
+namespace hyperbolic_ideal_mhd_1d_ssp_rk3
+
+open hyperbolic_ideal_mhd_1d
+
+structure Stage where
+  stage_rho : Real
+  stage_momx : Real
+  stage_momy : Real
+  stage_momz : Real
+  stage_Bx : Real
+  stage_By : Real
+  stage_Bz : Real
+  stage_energy : Real
+  stage_psi : Real
+
+structure StageFamily where
+  stage1 : Stage
+  stage2 : Stage
+  stage3 : Stage
+
+structure Stages1D where
+  xStageFamily : StageFamily
+  sourceStageFamily : StageFamily
+
+noncomputable def xStageFamilyExprs (C0 : Coordinates) (C1 : Coordinates) (C2 : Coordinates)
+    (U0 : State) (U1 : State) (U2 : State) (U0_RHS : State) (U1_RHS : State) (U2_RHS : State)
+    (P : Parameters) (dt : Real) : StageFamily :=  let x0 := C0.x
+  let x1 := C1.x
+  let x2 := C2.x
+  let rho0 := U0.rho
+  let rho1 := U1.rho
+  let rho2 := U2.rho
+  let momx0 := U0.momx
+  let momx1 := U1.momx
+  let momx2 := U2.momx
+  let momy0 := U0.momy
+  let momy1 := U1.momy
+  let momy2 := U2.momy
+  let momz0 := U0.momz
+  let momz1 := U1.momz
+  let momz2 := U2.momz
+  let Bx0 := U0.Bx
+  let Bx1 := U1.Bx
+  let Bx2 := U2.Bx
+  let By0 := U0.By
+  let By1 := U1.By
+  let By2 := U2.By
+  let Bz0 := U0.Bz
+  let Bz1 := U1.Bz
+  let Bz2 := U2.Bz
+  let energy0 := U0.energy
+  let energy1 := U1.energy
+  let energy2 := U2.energy
+  let psi0 := U0.psi
+  let psi1 := U1.psi
+  let psi2 := U2.psi
+  let rho0_rhs := U0_RHS.rho
+  let rho1_rhs := U1_RHS.rho
+  let rho2_rhs := U2_RHS.rho
+  let momx0_rhs := U0_RHS.momx
+  let momx1_rhs := U1_RHS.momx
+  let momx2_rhs := U2_RHS.momx
+  let momy0_rhs := U0_RHS.momy
+  let momy1_rhs := U1_RHS.momy
+  let momy2_rhs := U2_RHS.momy
+  let momz0_rhs := U0_RHS.momz
+  let momz1_rhs := U1_RHS.momz
+  let momz2_rhs := U2_RHS.momz
+  let Bx0_rhs := U0_RHS.Bx
+  let Bx1_rhs := U1_RHS.Bx
+  let Bx2_rhs := U2_RHS.Bx
+  let By0_rhs := U0_RHS.By
+  let By1_rhs := U1_RHS.By
+  let By2_rhs := U2_RHS.By
+  let Bz0_rhs := U0_RHS.Bz
+  let Bz1_rhs := U1_RHS.Bz
+  let Bz2_rhs := U2_RHS.Bz
+  let energy0_rhs := U0_RHS.energy
+  let energy1_rhs := U1_RHS.energy
+  let energy2_rhs := U2_RHS.energy
+  let psi0_rhs := U0_RHS.psi
+  let psi1_rhs := U1_RHS.psi
+  let psi2_rhs := U2_RHS.psi
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  {
+    stage1 :=
+      {
+        stage_rho := (rho0 + (dt * rho0_rhs))
+        stage_momx := (momx0 + (dt * momx0_rhs))
+        stage_momy := (momy0 + (dt * momy0_rhs))
+        stage_momz := (momz0 + (dt * momz0_rhs))
+        stage_Bx := (Bx0 + (dt * Bx0_rhs))
+        stage_By := (By0 + (dt * By0_rhs))
+        stage_Bz := (Bz0 + (dt * Bz0_rhs))
+        stage_energy := (energy0 + (dt * energy0_rhs))
+        stage_psi := (psi0 + (dt * psi0_rhs))
+      }
+    stage2 :=
+      {
+        stage_rho := (((3 / 4 : Real) * rho0) + ((1 / 4 : Real) * (rho1 + (dt * rho1_rhs))))
+        stage_momx := (((3 / 4 : Real) * momx0) + ((1 / 4 : Real) * (momx1 + (dt * momx1_rhs))))
+        stage_momy := (((3 / 4 : Real) * momy0) + ((1 / 4 : Real) * (momy1 + (dt * momy1_rhs))))
+        stage_momz := (((3 / 4 : Real) * momz0) + ((1 / 4 : Real) * (momz1 + (dt * momz1_rhs))))
+        stage_Bx := (((3 / 4 : Real) * Bx0) + ((1 / 4 : Real) * (Bx1 + (dt * Bx1_rhs))))
+        stage_By := (((3 / 4 : Real) * By0) + ((1 / 4 : Real) * (By1 + (dt * By1_rhs))))
+        stage_Bz := (((3 / 4 : Real) * Bz0) + ((1 / 4 : Real) * (Bz1 + (dt * Bz1_rhs))))
+        stage_energy := (((3 / 4 : Real) * energy0) + ((1 / 4 : Real) * (energy1 + (dt * energy1_rhs))))
+        stage_psi := (((3 / 4 : Real) * psi0) + ((1 / 4 : Real) * (psi1 + (dt * psi1_rhs))))
+      }
+    stage3 :=
+      {
+        stage_rho := (((1 / 3) * rho0) + ((2 / 3) * (rho2 + (dt * rho2_rhs))))
+        stage_momx := (((1 / 3) * momx0) + ((2 / 3) * (momx2 + (dt * momx2_rhs))))
+        stage_momy := (((1 / 3) * momy0) + ((2 / 3) * (momy2 + (dt * momy2_rhs))))
+        stage_momz := (((1 / 3) * momz0) + ((2 / 3) * (momz2 + (dt * momz2_rhs))))
+        stage_Bx := (((1 / 3) * Bx0) + ((2 / 3) * (Bx2 + (dt * Bx2_rhs))))
+        stage_By := (((1 / 3) * By0) + ((2 / 3) * (By2 + (dt * By2_rhs))))
+        stage_Bz := (((1 / 3) * Bz0) + ((2 / 3) * (Bz2 + (dt * Bz2_rhs))))
+        stage_energy := (((1 / 3) * energy0) + ((2 / 3) * (energy2 + (dt * energy2_rhs))))
+        stage_psi := (((1 / 3) * psi0) + ((2 / 3) * (psi2 + (dt * psi2_rhs))))
+      }
+  }
+
+noncomputable def sourceStageFamilyExprs (C0 : Coordinates) (C1 : Coordinates) (C2 : Coordinates)
+    (U0 : State) (U1 : State) (U2 : State) (U0_RHS : State) (U1_RHS : State) (U2_RHS : State)
+    (P : Parameters) (dt : Real) : StageFamily :=  let x0 := C0.x
+  let x1 := C1.x
+  let x2 := C2.x
+  let rho0 := U0.rho
+  let rho1 := U1.rho
+  let rho2 := U2.rho
+  let momx0 := U0.momx
+  let momx1 := U1.momx
+  let momx2 := U2.momx
+  let momy0 := U0.momy
+  let momy1 := U1.momy
+  let momy2 := U2.momy
+  let momz0 := U0.momz
+  let momz1 := U1.momz
+  let momz2 := U2.momz
+  let Bx0 := U0.Bx
+  let Bx1 := U1.Bx
+  let Bx2 := U2.Bx
+  let By0 := U0.By
+  let By1 := U1.By
+  let By2 := U2.By
+  let Bz0 := U0.Bz
+  let Bz1 := U1.Bz
+  let Bz2 := U2.Bz
+  let energy0 := U0.energy
+  let energy1 := U1.energy
+  let energy2 := U2.energy
+  let psi0 := U0.psi
+  let psi1 := U1.psi
+  let psi2 := U2.psi
+  let rho0_rhs := U0_RHS.rho
+  let rho1_rhs := U1_RHS.rho
+  let rho2_rhs := U2_RHS.rho
+  let momx0_rhs := U0_RHS.momx
+  let momx1_rhs := U1_RHS.momx
+  let momx2_rhs := U2_RHS.momx
+  let momy0_rhs := U0_RHS.momy
+  let momy1_rhs := U1_RHS.momy
+  let momy2_rhs := U2_RHS.momy
+  let momz0_rhs := U0_RHS.momz
+  let momz1_rhs := U1_RHS.momz
+  let momz2_rhs := U2_RHS.momz
+  let Bx0_rhs := U0_RHS.Bx
+  let Bx1_rhs := U1_RHS.Bx
+  let Bx2_rhs := U2_RHS.Bx
+  let By0_rhs := U0_RHS.By
+  let By1_rhs := U1_RHS.By
+  let By2_rhs := U2_RHS.By
+  let Bz0_rhs := U0_RHS.Bz
+  let Bz1_rhs := U1_RHS.Bz
+  let Bz2_rhs := U2_RHS.Bz
+  let energy0_rhs := U0_RHS.energy
+  let energy1_rhs := U1_RHS.energy
+  let energy2_rhs := U2_RHS.energy
+  let psi0_rhs := U0_RHS.psi
+  let psi1_rhs := U1_RHS.psi
+  let psi2_rhs := U2_RHS.psi
+  let gas_gamma := P.gas_gamma
+  let ch := P.ch
+  let cp := P.cp
+  {
+    stage1 :=
+      {
+        stage_rho := (rho0 + (dt * rho0_rhs))
+        stage_momx := (momx0 + (dt * momx0_rhs))
+        stage_momy := (momy0 + (dt * momy0_rhs))
+        stage_momz := (momz0 + (dt * momz0_rhs))
+        stage_Bx := (Bx0 + (dt * Bx0_rhs))
+        stage_By := (By0 + (dt * By0_rhs))
+        stage_Bz := (Bz0 + (dt * Bz0_rhs))
+        stage_energy := (energy0 + (dt * energy0_rhs))
+        stage_psi := (psi0 + (dt * psi0_rhs))
+      }
+    stage2 :=
+      {
+        stage_rho := (((3 / 4 : Real) * rho0) + ((1 / 4 : Real) * (rho1 + (dt * rho1_rhs))))
+        stage_momx := (((3 / 4 : Real) * momx0) + ((1 / 4 : Real) * (momx1 + (dt * momx1_rhs))))
+        stage_momy := (((3 / 4 : Real) * momy0) + ((1 / 4 : Real) * (momy1 + (dt * momy1_rhs))))
+        stage_momz := (((3 / 4 : Real) * momz0) + ((1 / 4 : Real) * (momz1 + (dt * momz1_rhs))))
+        stage_Bx := (((3 / 4 : Real) * Bx0) + ((1 / 4 : Real) * (Bx1 + (dt * Bx1_rhs))))
+        stage_By := (((3 / 4 : Real) * By0) + ((1 / 4 : Real) * (By1 + (dt * By1_rhs))))
+        stage_Bz := (((3 / 4 : Real) * Bz0) + ((1 / 4 : Real) * (Bz1 + (dt * Bz1_rhs))))
+        stage_energy := (((3 / 4 : Real) * energy0) + ((1 / 4 : Real) * (energy1 + (dt * energy1_rhs))))
+        stage_psi := (((3 / 4 : Real) * psi0) + ((1 / 4 : Real) * (psi1 + (dt * psi1_rhs))))
+      }
+    stage3 :=
+      {
+        stage_rho := (((1 / 3) * rho0) + ((2 / 3) * (rho2 + (dt * rho2_rhs))))
+        stage_momx := (((1 / 3) * momx0) + ((2 / 3) * (momx2 + (dt * momx2_rhs))))
+        stage_momy := (((1 / 3) * momy0) + ((2 / 3) * (momy2 + (dt * momy2_rhs))))
+        stage_momz := (((1 / 3) * momz0) + ((2 / 3) * (momz2 + (dt * momz2_rhs))))
+        stage_Bx := (((1 / 3) * Bx0) + ((2 / 3) * (Bx2 + (dt * Bx2_rhs))))
+        stage_By := (((1 / 3) * By0) + ((2 / 3) * (By2 + (dt * By2_rhs))))
+        stage_Bz := (((1 / 3) * Bz0) + ((2 / 3) * (Bz2 + (dt * Bz2_rhs))))
+        stage_energy := (((1 / 3) * energy0) + ((2 / 3) * (energy2 + (dt * energy2_rhs))))
+        stage_psi := (((1 / 3) * psi0) + ((2 / 3) * (psi2 + (dt * psi2_rhs))))
+      }
+  }
+
+noncomputable def stages (C0 : Coordinates) (C1 : Coordinates) (C2 : Coordinates) (U0 : State) (U1 : State) (U2 : State)
+    (U0_RHS : State) (U1_RHS : State) (U2_RHS : State)
+    (P : Parameters) (dt : Real) : Stages1D :=
+  {
+    xStageFamily := xStageFamilyExprs C0 C1 C2 U0 U1 U2 U0_RHS U1_RHS U2_RHS P dt
+    sourceStageFamily := sourceStageFamilyExprs C0 C1 C2 U0 U1 U2 U0_RHS U1_RHS U2_RHS P dt
+  }
+
+theorem xStageConsistency (C : Coordinates) (U : State) (U_RHS : State) (P : Parameters) :
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_psi) = U.psi ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_psi) = U.psi ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_psi) = U.psi := by
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  . simp [xStageFamilyExprs] <;> ring_nf
+
+theorem sourceStageConsistency (C : Coordinates) (U : State) (U_RHS : State) (P : Parameters) :
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage1.stage_psi) = U.psi ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage2.stage_psi) = U.psi ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P 0).stage3.stage_psi) = U.psi := by
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+
+theorem xStageEquilibriumPreservation (C : Coordinates) (U : State) (P : Parameters) (dt : Real) :
+    let U_RHS : State :=
+      {
+        rho := 0
+        momx := 0
+        momy := 0
+        momz := 0
+        Bx := 0
+        By := 0
+        Bz := 0
+        energy := 0
+        psi := 0
+      }
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_rho) = U.rho ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momx) = U.momx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momy) = U.momy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momz) = U.momz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_Bx) = U.Bx ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_By) = U.By ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_Bz) = U.Bz ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_energy) = U.energy ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_psi) = U.psi ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_psi) = U.psi ∧
+    ((xStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_psi) = U.psi := by
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [xStageFamilyExprs] <;> ring_nf
+  . simp [xStageFamilyExprs] <;> ring_nf
+
+theorem sourceStageEquilibriumPreservation (C : Coordinates) (U : State) (P : Parameters) (dt : Real) :
+    let U_RHS : State :=
+      {
+        rho := 0
+        momx := 0
+        momy := 0
+        momz := 0
+        Bx := 0
+        By := 0
+        Bz := 0
+        energy := 0
+        psi := 0
+      }
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_rho) = U.rho ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momx) = U.momx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momy) = U.momy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_momz) = U.momz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_Bx) = U.Bx ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_By) = U.By ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_Bz) = U.Bz ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_energy) = U.energy ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage1.stage_psi) = U.psi ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage2.stage_psi) = U.psi ∧
+    ((sourceStageFamilyExprs C C C U U U U_RHS U_RHS U_RHS P dt).stage3.stage_psi) = U.psi := by
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  constructor
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+  . simp [sourceStageFamilyExprs] <;> ring_nf
+
+end hyperbolic_ideal_mhd_1d_ssp_rk3
